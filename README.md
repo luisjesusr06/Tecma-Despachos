@@ -1,73 +1,75 @@
-# Tecma Despachos 3.1.0
+# Tecma Despachos 4.0.0
 
-Actualización sobre Tecma Despachos 3.0.0. Conserva diseño, bibliotecas locales, lector y generador de PDF. No requiere servidor ni cuenta.
+Actualización de los archivos de la versión 3.1.0. Conserva la aplicación existente, sus datos, estilos, lector y composición de los PDF. No requiere cuenta, servidor ni conexión durante el trabajo.
 
-## Actualizar
+## Instalar esta actualización
 
-Consulta ACTUALIZAR.html. Publica el contenido completo de esta carpeta en la misma dirección de GitHub Pages, incluidos los nuevos obras.js y obras-ui.js. Conserva el perfil del navegador y los datos del sitio. No hay que restaurar un respaldo para actualizar.
+1. Guarda un respaldo completo en el teléfono y otro en la laptop.
+2. Extrae Tecma_Despachos.zip. Sube TODO el contenido de tecma-despachos a la misma carpeta del mismo repositorio que publicaba index.html. Incluye admin-ui.js y las carpetas lib e icons. No subas la carpeta exterior ni cambies la dirección.
+3. Espera la publicación de GitHub Pages. Con internet, abre Tecma y pulsa Buscar actualización. Cierra todas sus pestañas y ventanas, incluida la aplicación instalada; vuelve a abrirla.
+4. Comprueba Versión 4.0.0 al final del inicio y Lista para usar sin conexión arriba. Repite en ambos dispositivos, usando el perfil de navegador habitual.
 
-Con internet, abre la app, pulsa Buscar actualización, cierra todas sus ventanas y pestañas y vuelve a abrirla. Comprueba Versión 3.1.0 y Lista para usar sin conexión en ambos equipos.
+No borres el almacenamiento ni desinstales para actualizar. No restaures un respaldo como paso de actualización: la restauración agrega copias. No publiques una versión anterior sobre estas bases. ACTUALIZAR.html contiene la guía completa.
 
-## Integración inicial automática
+## Obras, OP y Zebra
 
-Al abrir 3.1.0, si hay cargas anteriores y aún no se completó la integración, aparece una bienvenida con el número de cargas y el único botón Comenzar. Si no hay cargas anteriores, abre directamente Obras sin mensaje.
+Una obra contiene varias OP. Cada etiqueta conserva su propia OP, tipo, descripción, orden y cantidad. El encabezado muestra las OP asociadas; la guía usa la OP del producto en cada fila.
 
-Comenzar genera un respaldo completo TXT y ofrece Compartir o Descargar antes de modificar los datos. La integración comienza al terminar de compartir o al iniciar la descarga. Si se cancela el selector de compartir, no se modifica nada. El navegador no permite verificar que el archivo descargado se haya guardado físicamente: revisa Descargas.
+Importar desde el inicio permite crear una obra nueva o agregar el archivo a una existente. Una coincidencia de nombre se sugiere sin fusionar automáticamente. Actualizar desde Zebra acepta nombres u OP distintos y permite elegir entre agregar a esa obra o crear otra. Las órdenes OR se tratan como cualquier OFI.
 
-Se deducen nombre, OP, OFI y catálogo de los datos existentes. Cada carga se convierte en un despacho, conservando fecha original, chofer, RUT, patente, productos, horas, notas, accesorios y devoluciones. Las cargas con varias obras u OP se reparten entre sus obras, sin duplicar las piezas ni las líneas manuales. Si una línea manual estaba atribuida a una OP combinada, se conserva esa atribución sin adivinar otra. Los datos anteriores se sustituyen por los despachos integrados; no queda una copia antigua en otra pantalla.
+Antes de Aplicar se muestran las filas del archivo, etiquetas nuevas, existentes, cambios de texto/OP/cantidad y etiquetas ausentes. Los cambios pueden desplegarse por número. Cancelar no escribe ningún dato ni crea un punto de restauración. Las filas inválidas y las repeticiones se informan; para una etiqueta repetida dentro del archivo prevalece la última fila.
 
-Los registros anteriores que estaban abiertos también se integran como viajes históricos cerrados, usando su fecha original. Sus piezas pendientes siguen pendientes; no se inventan escaneos. Las obras que ya existían se reutilizan por nombre y OP y conservan su catálogo actual.
+La reconciliación usa exclusivamente el número normalizado de la etiqueta dentro de la obra. Actualiza OP, tipo, descripción, OFI y cantidad; conserva estado, escaneo, devolución, notas e historial. También corrige esos campos en los registros de sus despachos, conservando los movimientos anteriores. Los nuevos quedan pendientes y los ausentes se conservan con la señal Ya no está en el Zebra. Un archivo parcial puede producir esa señal: no es una eliminación.
 
-Toda la conversión y la marca de completado se guardan juntas. Si algo falla, se revierte la operación completa; se muestra el error y el respaldo generado sigue disponible. Si otra ventana cambió los datos desde el respaldo, se solicita generar uno actualizado antes de continuar. Dos intentos simultáneos no duplican la conversión.
+CSV: UTF-8/UTF-16 con BOM, UTF-8 estricto sin BOM y Windows-1252 cuando corresponde; separadores coma y punto y coma. Cantidad ausente o vacía equivale a 1. Una cantidad inválida se informa y se toma como 1.
 
-La marca viaja en los respaldos posteriores. Reabrir o restaurar uno de esos respaldos no repite la bienvenida. La restauración de un respaldo anterior integra sus copias dentro de la propia restauración, sin habilitar una pantalla antigua ni un botón de migración. La marca pertenece a los datos locales: borrar todo el almacenamiento borra también la marca y los datos; restaurar un respaldo posterior la recupera. No existe una identificación externa del dispositivo.
+## Recuperación durante 30 días
 
-## Catálogo incompleto
+- Importar, actualizar, fusionar, eliminar una obra o eliminar un despacho guarda un punto completo en la misma transacción que los cambios.
+- Dentro de la obra aparecen Deshacer última actualización, Deshacer fusión y Puntos de restauración cuando corresponden.
+- Obras muestra Restaurar obra eliminada o Restaurar despacho eliminado solo si hay puntos disponibles. Si deshacer dejó una obra ausente, también permite recuperar ese estado desde Puntos de restauración.
+- Antes de deshacer se indica si desaparecerán despachos nuevos o se revertirán cambios en despachos existentes. Se guarda un punto del estado actual para poder deshacer la restauración.
+- Los puntos caducan 30 días después de su creación y viajan en el respaldo completo. Deshacer no amplía la vigencia del punto original; la copia inversa tiene su propia fecha.
+- Fusionar y eliminar una obra generan y descargan además un respaldo completo ANTES de aplicar. La oferta para compartirlo permanece disponible. El navegador inicia la descarga; revisa Descargas o la ubicación elegida.
 
-Las obras deducidas muestran Catálogo incompleto y el texto que invita a importar el CSV completo del Zebra. Se muestran cantidades conocidas, con barra sin porcentaje global ni relleno que sugiera que la obra está terminada. La señal también viaja al Control cuando se crea allí desde el registro. Un catálogo de Control que ya vino de Zebra no se degrada.
+Fusionar mueve todos los viajes, material suelto e historial a la obra destino. Un número repetido queda una sola vez en el catálogo: se elige el despachado y, si ambos lo están, el que tiene el despacho más antiguo. Los movimientos del otro se mantienen en el historial sin cambiar el saldo del elegido por efecto de la fusión. Nuevos movimientos posteriores sí cambian el saldo normalmente.
 
-Para completar una obra deducida, importa el CSV de toda esa obra. Al aplicar la fusión se conservan sus despachos y devoluciones, se añaden los productos faltantes y se quita la señal automáticamente. El CSV aplicado se toma como catálogo de referencia de la obra.
+Eliminar un despacho muestra el número de etiquetas escaneadas y líneas manuales. Si está vacío lo indica. Sus etiquetas vuelven a pendientes salvo que exista un envío posterior. Restaurarlo recupera relaciones, escaneos, notas, material suelto y devoluciones. No modifica archivos PDF que ya se hayan enviado.
 
-## Obras y despachos
+En Control también hay puntos de restauración para sus operaciones. Esos puntos recuperan el registro completo de Control, sin tocar las obras del teléfono; el diálogo explica que se revertirán cambios posteriores. Antes de restaurar se guarda el estado actual.
 
-- Obras es el inicio del teléfono. Importa una vez el CSV completo del Zebra, con todas las OFI. Un archivo con varias obras crea sus catálogos por nombre y OP.
-- Las cargas anteriores se integran una sola vez como despachos dentro de sus obras, con respaldo previo. No existe un archivo ni un menú separado para ellas.
-- Nuevo despacho crea un viaje dentro de una obra. Fecha, chofer, RUT y patente son opcionales. El foco puede ser una OFI, varias o todas; solo filtra la vista. El escáner busca en el catálogo completo de esa obra.
-- Una pieza fuera del foco carga en verde, con el sonido y vibración normales, y añade «OFI … · fuera del foco». Una pieza enviada en un despacho anterior carga igual con la señal celeste. El desconocido mantiene las tres opciones, incluida Agregar como producto.
-- El producto desconocido queda cargado antes del formulario opcional y se añade al catálogo para los siguientes viajes. Sin descripción imprime SIN DESCRIPCIÓN. Cerrar el formulario devuelve el foco al lector.
-- El selector fijo permite revisar otra OFI sin abandonar el escáner. Productos mantiene búsqueda instantánea, filtros y agrupación por OFI y tipo.
-- Los PDF están disponibles con el despacho abierto y sin completar campos. reports.js es idéntico a 2.1.0. Los cargados de todas las OFI se incluyen aunque no estén en el foco. Al cerrar se preparan guía, control y códigos escaneados; ya no hay un archivo de cierre individual en la interfaz.
-- Despachos anteriores permite continuar viajes abiertos y regenerar PDF. Material suelto reúne únicamente líneas manuales de viajes cerrados, agrupadas por descripción y unidad, con totales y fechas.
-- El avance usa el último envío o devolución de cada número en despachos cerrados. Los viajes en curso no cuentan aún como enviados. Devueltos tiene su propio segmento.
+## Escaneo y catálogo
 
-## Actualizar desde Zebra
+Nuevo despacho mantiene fecha, chofer, RUT y patente opcionales. Elegir una o varias OFI/OR solo filtra la vista: todo el catálogo de la obra sigue disponible para escanear.
 
-La identidad de obra usa nombre y OP; la de producto, el número normalizado del código de barras. Una obra existente muestra el resumen antes de guardar. Aplicar fusiona y Cancelar no escribe nada. Los existentes conservan estados, fechas, notas e historial; solo cambian descripción, tipo y OFI del catálogo. Los nuevos ingresan pendientes. Los ausentes se conservan con la señal «ya no está en el Zebra», incluso con CSV parcial; la señal desaparece si vuelven a aparecer. Se conserva la fecha de actualización.
+La lista del foco y Detalle de productos muestran el catálogo completo de ese foco: verde cargado en este viaje, celeste despachado antes y sin franja pendiente. Ocultar ya despachados oculta los celestes, sin ocultar lo cargado en el viaje actual. La búsqueda incluye número, tipo, descripción y orden, sin distinguir mayúsculas ni tildes.
 
-Cada despacho guarda sus propios datos: actualizar el catálogo no cambia sus documentos históricos. Los nuevos números quedan disponibles en un despacho abierto sin restringir el escáner por el foco.
+Un producto fuera del foco carga con la señal verde normal; se añade la línea fuera del foco. Uno despachado antes se carga inmediatamente con la señal celeste. Los desconocidos conservan Agregar como accesorio y Agregar como producto; el producto se carga antes del formulario opcional. Cerrar devuelve el foco al lector.
 
-La lectura acepta BOM UTF-8, UTF-16 LE y UTF-16 BE; sin BOM intenta UTF-8 estricto y vuelve a Windows-1252 si los bytes son inválidos o hay caracteres de reemplazo. La detección de separador y la normalización del número mantienen su implementación anterior.
+Cantidad mayor a 1 se muestra en el aviso y las listas. La guía suma unidades; el avance sigue contando etiquetas. El generador de PDF conserva su composición y no depende de búsquedas, puntos de restauración ni confirmaciones.
 
-## Registro para la laptop
+El catálogo permite seleccionar etiquetas y marcarlas como Despacho manual con fecha opcional. Esas marcas cuentan en el avance, pueden revertirse y no crean productos de ningún viaje ni filas en la guía. Un escaneo real posterior sí pertenece al despacho que lo registró. Tocar una barra OFI/OR de la vista general abre el catálogo filtrado.
 
-Exportar todo lo enviado genera Registro_Tecma_AAAA-MM-DD.txt, JSON con MIME text/plain. Incluye todas las obras nuevas, catálogo con estados, despachos, productos, fechas, movimientos, devoluciones y material suelto. Conserva también viajes en curso en el archivo; Control solo los incorpora como envíos cuando estén cerrados. Los despachos integrados también se incluyen en el registro, con su historial y su identidad original.
+## Buscar y exportar
 
-En Control, Importar Registro_Tecma o cierres acepta el registro acumulado y cierres antiguos .txt/.json. Identifica obras por nombre y OP, viajes por identidad estable y productos por número. Repetir no duplica productos, movimientos ni accesorios; una exportación posterior incorpora cambios y una anterior no revierte viajes más recientes. Renombrar conserva el nombre de origen. Si ya hay duplicados antiguos, se reutiliza el previamente vinculado o, en su defecto, el más antiguo.
+Obras tiene búsqueda por nombre u OP y una X para limpiar. Buscar material suelto y MIT busca el texto de líneas manuales en todas las obras; muestra obra, viaje, fecha y cantidad. Identifica los viajes todavía en curso. La vista Material suelto de cada obra mantiene el historial de viajes cerrados por descripción y unidad.
 
-Control conserva vista por OFI, productos, notas, accesorios y MIT, devoluciones, pegar números, renombrar y eliminar. Se retiró Preparar próxima carga y su exportación CSV. No existe sincronización automática: envía e importa el registro cuando lo necesites. Compartir usa el selector del sistema; las aplicaciones disponibles dependen del dispositivo. Si no es posible, se descarga el archivo y se explica dónde buscarlo.
+Exportar despachos por fecha genera Despachos_desde_a_hasta.csv: UTF-8 con BOM, punto y coma, columnas Fecha despacho, Numero, Obra, OP, Orden, Tipo, Detalle, Cantidad. Usa la fecha local del escaneo, con ambos extremos incluidos. Incluye etiquetas escaneadas de viajes abiertos o cerrados, ordenadas por fecha y obra; excluye accesorios y marcas de despacho manual. Una etiqueta escaneada en dos viajes aparece una vez por cada envío.
 
-## Conservación y respaldo
+Exportar todo lo enviado conserva Registro_Tecma_AAAA-MM-DD.txt, JSON con MIME text/plain. Incluye obras, catálogo, viajes, estados, devoluciones, notas, material suelto y marcas manuales. Control acepta versiones 1 y 2 del registro y cierres antiguos .txt/.json. Reimportar no duplica movimientos; reconoce identidades estables incluso después de fusiones y restauraciones. Las eliminaciones de despachos se reflejan en el registro posterior, y restaurarlos vuelve a incorporarlos. Control solo incorpora viajes cerrados como envíos; conserva sus funciones de consulta, devoluciones, renombrar y pegar números.
 
-Se conservan TecmaDespachos_v1 en esquema 3 y TecmaControl_v1 en esquema 2. La integración transforma los registros anteriores en una única transacción, sin crear una base alternativa. No cambia el nombre ni el esquema de las bases respecto de 3.0.0.
+No hay sincronización automática ni envíos a terceros. Compartir abre el selector del sistema: las aplicaciones disponibles dependen del dispositivo. Si no es posible compartir, se inicia la descarga y se indica dónde buscar el archivo.
 
-El respaldo completo versión 3 incluye ambas bases: obras, catálogos, despachos, notas, accesorios, eventos y Control. Sigue aceptando versiones 1 y 2, .txt o .json. Restaurar valida primero y agrega copias sin borrar originales; remapea relaciones y conserva la identidad de los despachos para no duplicar sus envíos al reexportarlos.
+## Datos, compatibilidad y offline
 
-Cerrar un despacho o importar un registro/cierre prepara un respaldo TXT y ofrece guardarlo sin interrumpir el escáner ni condicionar los PDF. La fecha del inicio indica el último respaldo generado: compártelo o descárgalo para tener una copia fuera de la app. Después de siete días aparece un recordatorio discreto. Se solicita almacenamiento persistente al iniciar, sin bloquear si se rechaza.
+Se mantienen los nombres TecmaDespachos_v1 y TecmaControl_v1. La actualización agrega la tabla de puntos de restauración: esquemas 4 y 3, respectivamente, sin reescribir registros existentes. El respaldo completo versión 4 acepta restauraciones anteriores 1, 2 y 3; Control conserva compatibilidad con respaldos 1 y 2. Restaurar valida relaciones, remapea identificadores y mantiene los orígenes estables para reexportar.
 
-El service worker conserva su estrategia y solo cambia a 3.1.0 y conserva la precarga de todos los módulos. Todos los recursos siguen siendo locales. No hay login, analítica ni envíos automáticos. No borres datos del sitio, no desinstales para actualizar y no publiques una versión anterior después de actualizar las bases.
+Se mantiene la integración automática de cargas anteriores de 3.1.0: bienvenida una sola vez, respaldo previo, conversión atómica y marca persistente. No se agrega ningún botón de migración ni apartado de cargas antiguas. Las obras deducidas siguen indicando Catálogo incompleto hasta importar su Zebra.
 
-## Archivos y pruebas
+Se conserva la solicitud de almacenamiento persistente, el respaldo ofrecido al cerrar o importar un registro y el recordatorio de siete días. El service worker conserva su estrategia, cambia a 4.0.0 y agrega admin-ui.js a los recursos locales. No elimina IndexedDB.
 
-core.js: datos, CSV, transacciones y respaldos. obras.js: catálogo, despachos y registro. obras-ui.js: pantallas de obras. app.js: interfaz y escaneo. control.js y control-ui.js: Control. reports.js y styles.css permanecen idénticos a 2.1.0, igual que manifest, iconos y bibliotecas.
+## Archivos y verificación
 
-PRUEBAS.md describe las 93 comprobaciones automatizadas, la comparación de PDF y los límites de la verificación.
+Se entrega la carpeta completa, con bibliotecas e iconos originales. styles.css conserva todas las reglas previas y añade solamente dos reglas para las nuevas franjas de estado, usando el celeste existente. reports.js solo cambia la suma de cantidades de productos.
+
+PRUEBAS.md detalla lo verificado y las comprobaciones físicas pendientes en el teléfono.

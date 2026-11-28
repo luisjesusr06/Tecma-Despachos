@@ -1,49 +1,38 @@
-# Verificación de Tecma Despachos 3.1.0
+# Verificación de Tecma Despachos 4.0.0
 
-93 comprobaciones automatizadas aprobadas sobre los archivos reales: 27 de integración y conservación de datos, 18 de bienvenida e interfaz, 7 de errores/concurrencia/OP combinadas, 24 de regresión del flujo de despacho, 10 de historial e importación y 7 de caché/escáner. JavaScript revisado con node --check.
+Pruebas ejecutadas sobre los archivos entregados con Node.js, JSDOM, Dexie y una implementación de IndexedDB de prueba. Sin conectar ni modificar datos del teléfono o de la laptop.
 
-## Qué se comprobó
+## Datos
 
-- Detecta las cargas anteriores automáticamente. La bienvenida tiene Comenzar y no ofrece posponer ni omitir mediante otra URL.
-- Sin cargas anteriores abre Obras directamente, sin mensajes ni descargas.
-- Genera un respaldo completo antes de modificar los registros y ofrece descargar o compartir. Cancelar compartir no aplica cambios. Sin compartir exige una descarga explícita.
-- Conserva una copia del respaldo previo para recuperarla tras un reinicio o un error. Si falla guardar esa copia interna, mantiene disponible la copia generada en memoria para descargar.
-- Crea las obras que faltan, reutiliza las que ya existen por nombre y OP y conserva sus catálogos de Zebra.
-- Convierte todas las cargas en despachos con fechas, chofer, RUT y patente originales. Conserva códigos, tipos, descripciones, OFI, estados, horas, notas, accesorios y devoluciones.
-- Varias cargas de una obra quedan como viajes distintos. Cargas con varias obras u OP se reparten sin duplicar piezas ni accesorios. Una línea manual con OP combinada mantiene su atribución original, sin deducir otra.
-- Cada evento original conserva su hora y sus relaciones. Las líneas manuales mantienen cantidades y fechas y se ven en Material suelto.
-- Calcula el avance desde los escaneos y retornos originales. Las obras deducidas muestran Catálogo incompleto y cantidades conocidas, sin porcentaje global ni barra llena que sugiera totalidad.
-- La fusión con el CSV completo agrega los faltantes, conserva los viajes y devoluciones y quita la señal.
-- Fallar a mitad de la transacción revierte todas las tablas; muestra el error y conserva el respaldo. Reintentar completa sin duplicar.
-- Dos intentos simultáneos solo integran una vez. Una edición desde otra ventana invalida el respaldo desactualizado y requiere generar uno vigente antes de aplicar.
-- La marca de completado se guarda junto con los datos y viaja en los respaldos posteriores. Reabrir y restaurar uno de ellos no repite la bienvenida.
-- Restaurar un respaldo anterior integra sus copias dentro de la restauración, sin recrear un archivo antiguo. Un fallo conserva los despachos y la marca existentes.
-- No queda un apartado, enlace, botón ni ruta de archivo antiguo. La antigua URL vuelve al inicio.
-- Registro_Tecma incluye los viajes integrados con sus eventos y material. Reimportarlo no duplica. Si ya se había importado su cierre antiguo en Control, se reconoce la misma identidad y no se suma dos veces. Importar ese cierre de nuevo tampoco revierte el registro.
-- Se mantienen las pruebas de foco por OFI, verde fuera del foco, celeste por viaje anterior, desconocido cargado de inmediato, búsqueda, accesorios, exportación TXT, respaldo, devoluciones y administración de Control.
+- Apertura de una base poblada por la versión 3.1.0: igualdad de todos los registros de obras, catálogo, despachos, productos, notas, eventos, accesorios y Control tras subir los esquemas. La integración ya completada no vuelve a aparecer.
+- CSV con varias OP, nombres distintos, OR, cantidades y Windows-1252: se conservan las filas válidas y los acentos. La repetición del archivo no duplica etiquetas.
+- Reconciliación por número: corrige OP y textos, conservando estado, fechas, notas y referencia al último evento. Preparar un resumen o cancelarlo no altera datos.
+- Actualización y restauración exacta del estado anterior; fusión y recuperación exacta de ambas obras, incluyendo historial y material suelto. Aviso al crear un viaje después de fusionar.
+- Eliminación y restauración de una obra completa y de despachos. Un despacho posterior conserva el estado despachado; uno anterior no impide volver a pendiente al eliminar el más reciente.
+- Marcas manuales reversibles: cuentan en el avance, no crean filas de guías y llegan al Control sin duplicarse.
+- Error inducido después de una escritura durante la importación: la transacción revierte obra, catálogo y punto de restauración.
+- Registro importado dos veces: no duplica productos, movimientos ni material. Fusiones, deshacer fusiones, eliminaciones y restauraciones llegan al Control conservando identidades.
+- Respaldo y restauración en una base vacía, incluyendo recuperar un despacho eliminado desde un punto remapeado. Validación de relaciones y posterior reimportación al Control.
+- Exportación por fecha con BOM UTF-8, separador punto y coma, cantidades y exclusión de accesorios y marcas manuales.
 
-## PDF y diseño
+## Interfaz ejecutada
 
-Se generaron cuatro PDF con las bibliotecas locales reales: guía y control antes de integrar y los mismos documentos después. Los dos pares dieron imágenes idénticas píxel a píxel a 108 ppp; se revisaron visualmente ambas páginas. Se verificaron también las filas de la guía antes/después.
+Se probaron los manejadores reales del inicio, búsqueda de obras, enlace de barra OFI al catálogo, selección y marca manual, franjas de estado, filtro para ocultar despachados, búsqueda de productos, entrada manual al lector, recarga de un celeste, carga fuera del foco, cantidad destacada, producto desconocido y retorno del foco, PDF, resumen/cancelación/aplicación/restauración de Zebra, búsqueda de material, exportación por fecha y entrada al Control.
 
-styles.css y reports.js permanecen idénticos byte por byte a 3.0.0. Manifest, iconos y bibliotecas no cambian. Las pantallas nuevas usan clases existentes. Cámara, Code 128, Bluetooth, destello, marco, audio y vibración conservan sus bloques de código. No se realizó una comparación visual de pantallas en un navegador real.
+Son pruebas de DOM y eventos, no una captura visual de un navegador completo. Las reglas CSS anteriores se mantienen sin cambios, con dos reglas añadidas para las franjas solicitadas.
 
-## Offline
+## PDF
 
-El service worker conserva los mismos recursos y la misma estrategia de 3.0.0; solo cambia la versión a 3.1.0. Con Cache API y red simuladas se comprobó precaché completa, entrega de todos los archivos sin red, recuperación de index.html y eliminación exclusiva de la caché anterior de Tecma. Ninguna activación borra IndexedDB.
+Se generaron guía y control con los generadores de 3.1.0 y 4.0.0, usando los mismos datos y cantidad 1. Se renderizaron todas las páginas y resultaron idénticas píxel a píxel. También se inspeccionaron visualmente los PDF renderizados y se comprobó una etiqueta con cantidad 4: suma cuatro unidades y un único código en el contador. La composición, encabezados, tablas, fuentes y firmas no se modificaron.
 
-## Entorno y límites
+## Offline y lector
 
-Las pruebas de datos e interfaz usan Node, jsdom 26 y fake-indexeddb 6 con datos de prueba. Cámara, compartir, descargas, persistencia y red se simularon. No se probaron aquí cámara física, lector Bluetooth físico, menú real de WhatsApp ni instalación/actualización en los equipos del usuario. La app puede iniciar una descarga, pero el navegador no permite confirmar que el usuario terminó de guardarla fuera del sitio.
+Se ejecutó el service worker con Cache API y red simuladas: los 35 recursos se precargan y se entregan sin red; la navegación recupera index.html; se borra solo la caché anterior del mismo ámbito y se conserva una caché ajena. No se borra ninguna base de datos.
 
-La marca de integración es local y se conserva en los respaldos. Borrar todo el almacenamiento elimina tanto los datos como la marca; restaurar un respaldo posterior recupera ambos. No se introduce un servidor ni una identificación externa del dispositivo.
+Las funciones de cámara, procesamiento del código, cola del lector, destellos, sonidos y vibraciones se compararon con 3.1.0: conservan el mismo código. JavaScript revisado con node --check.
 
-## Comprobación en tus dispositivos
+## Comprobar en tus dispositivos
 
-1. Publica los archivos en la misma dirección. Con internet, busca actualización, cierra todas las ventanas y pestañas de Tecma y reabre. Confirma Versión 3.1.0.
-2. Si aparece la bienvenida, pulsa Comenzar y guarda el respaldo ofrecido. Comprueba el resumen y los viajes dentro de sus obras.
-3. Revisa fechas, productos, devoluciones y Material suelto. Regenera una guía conocida.
-4. Cierra y reabre: debe entrar directamente a Obras, sin bienvenida ni archivo antiguo.
-5. Completa una obra con su CSV entero; verifica la señal y el avance.
-6. Exporta Registro_Tecma e impórtalo dos veces en Control. Prueba también con un viaje cuyo cierre ya estaba registrado.
-7. Cuando indique Lista para usar sin conexión, prueba apertura, escaneo y PDF en modo avión.
+La cámara física, el lector Bluetooth, vibración/sonido, selector de WhatsApp y activación real del service worker dependen del teléfono y navegador. No se probaron con hardware real. El entorno de trabajo no pudo iniciar Chromium, por lo que tampoco se afirma una prueba visual completa de las pantallas.
+
+Después de actualizar, confirma 4.0.0 y Lista para usar sin conexión; prueba un código conocido, uno de otra OFI y uno repetido, genera una guía y comprueba que puedes abrir la app en modo avión. No borres los datos ni reinstales para actualizar.

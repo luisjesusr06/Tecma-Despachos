@@ -15,7 +15,7 @@ window.TecmaReports = (()=>{
     for(const p of data.products.filter(p=>p.workId===work.id&&p.status==='cargado')){
       const description=productDescription(p),key=JSON.stringify([p.op||work.op,p.tipo,description,p.orden,p.atril]);
       if(!groups.has(key))groups.set(key,{quantity:0,op:p.op||work.op,tipo:p.tipo,description,orden:p.orden,atril:p.atril});
-      groups.get(key).quantity++;
+      groups.get(key).quantity+=T.units(p);
     }
     return [...groups.values()].sort((a,b)=>T.natural.compare(a.tipo,b.tipo)||T.natural.compare(a.description,b.description)||T.natural.compare(a.orden,b.orden)||T.natural.compare(a.atril,b.atril)).map(p=>[num(p.quantity),p.op,p.tipo,p.description,p.orden,p.atril]).concat(data.accessories.filter(a=>a.workId===work.id).map(a=>[num(a.quantity),a.op||work.op,a.unit,a.description,'',a.atril]));
   }

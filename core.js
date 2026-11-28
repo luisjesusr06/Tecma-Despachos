@@ -11,6 +11,8 @@ window.Tecma = (() => {
     });
   });
   db.version(3).stores({loads:'id,status,createdAt,projectId',works:'id,loadId,[loadId+key]',products:'id,loadId,workId,projectId,numero,[loadId+numero],[workId+numero]',projects:'id,key,createdAt',catalog:'id,projectId,[projectId+numero]'});
+  db.version(4).stores({checkpoints:'id,kind,at,expiresAt,*projectIds'});
+  const units=p=>{const n=Number(p?.cantidad??1);return Number.isFinite(n)&&n>0?n:1;};
   const editable=load=>{if(!load)throw new Error('No se encontró el despacho.');if(load.model!=='obra-v1')throw new Error('El despacho todavía no está integrado a su obra.');return load;};
   function migrateProduct(p){
     if(p.status==='no enviado') {p.status='pendiente';p.note=[p.note,p.reason].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' · ');p.reason='';}
@@ -37,7 +39,7 @@ window.Tecma = (() => {
     const fatal=result.errors.filter(e=>e.code!=='UndetectableDelimiter');
     if(fatal.length) throw new Error(`${filename}: no se pudo leer el CSV (fila ${(fatal[0].row??0)+1}). Revisa las comillas y vuelve a exportarlo desde Excel.`);
     const headers=result.data[0].map(clean);
-    const rules={numero:h=>h.startsWith('numero'),op:h=>h.startsWith('nob')||h.startsWith('nobra'),obra:h=>h==='obra',orden:h=>h.startsWith('orden'),tipo:h=>h==='tipo',detalle:h=>h.startsWith('detalle'),subfamilia:h=>h.startsWith('sub'),familia:h=>h==='familia'};
+    const rules={numero:h=>h.startsWith('numero'),op:h=>h.startsWith('nob')||h.startsWith('nobra'),obra:h=>h==='obra',orden:h=>h.startsWith('orden'),tipo:h=>h==='tipo',detalle:h=>h.startsWith('detalle'),subfamilia:h=>h.startsWith('sub'),familia:h=>h==='familia',cantidad:h=>['cantidad','cant','qty'].includes(h)};
     const columns={};
     for(const [field,test] of Object.entries(rules)) {
       const matches=headers.map((h,i)=>test(plain(h).replace(/[\s_°º-]/g,''))?i:-1).filter(i=>i>=0);
@@ -46,26 +48,23 @@ window.Tecma = (() => {
     }
     const missing=['numero','obra','tipo','detalle'].filter(f=>columns[f]===-1);
     if(missing.length) throw new Error(`${filename}: falta ${missing.join(', ')}. Encabezados encontrados: ${headers.join(' · ')}`);
-    const works=new Map(), seen=new Map(); let ignored=0,duplicates=0;
+    const works=new Map(), seen=new Map(); let ignored=0,duplicates=0;const warnings=[];
     for(let i=1;i<result.data.length;i++) {
       const row=result.data[i]; const get=f=>columns[f]>=0?clean(row[columns[f]]):'';
-      const numero=normalizeNumber(get('numero')); if(!numero){ignored++;continue;}
-      if(!/^\d{6}$/.test(numero)) throw new Error(`${filename}, fila ${i+1}: «${numero}» no es un código de 6 dígitos.`);
+      const numero=normalizeNumber(get('numero')); if(!numero){ignored++;warnings.push(`Fila ${i+1}: sin número de etiqueta.`);continue;}
+      if(!/^\d{6}$/.test(numero)){ignored++;warnings.push(`Fila ${i+1}: «${numero}» no es un código de 6 dígitos.`);continue;}
       if(row.length!==headers.length) throw new Error(`${filename}, fila ${i+1}: hay ${row.length} columnas y el encabezado tiene ${headers.length}. Revisa el separador y las comillas.`);
-      const obra=get('obra'),op=get('op');
-      if(!obra||!get('tipo')||!get('detalle')) throw new Error(`${filename}, fila ${i+1}: faltan datos de obra, tipo o detalle para el código ${numero}.`);
+      const obra=get('obra')||'Sin obra',op=get('op');
       const key=workKey(obra,op);
       if(!works.has(key))works.set(key,{key,obra,op,include:true,rutCliente:'',direccion:'',comuna:'',constructora:'',products:[]});
-      const product={numero,orden:get('orden'),tipo:get('tipo'),detalle:get('detalle'),subfamilia:get('subfamilia'),familia:get('familia')};
-      const group=works.get(key), productKey=JSON.stringify([key,numero]), existing=seen.get(productKey);
-      if(existing) {
-        if(JSON.stringify({...existing,raw:undefined})!==JSON.stringify(product))throw new Error(`${filename}: el código ${numero} está repetido con datos distintos dentro de ${obra}. Corrige el archivo antes de cargarlo.`);
-        duplicates++;continue;
-      }
+      const q=Number(get('cantidad').replace(',','.'));const cantidad=get('cantidad')&&Number.isFinite(q)&&q>0?q:1;if(get('cantidad')&&!(Number.isFinite(q)&&q>0))warnings.push(`Fila ${i+1}: cantidad inválida; se incorporó con cantidad 1.`);
+      const product={numero,op,cantidad,orden:get('orden'),tipo:get('tipo'),detalle:get('detalle')||'SIN DESCRIPCIÓN',subfamilia:get('subfamilia'),familia:get('familia')};
+      const group=works.get(key), productKey=numero, existing=seen.get(productKey);
+      if(existing) {duplicates++;warnings.push(`Fila ${i+1}: etiqueta ${numero} repetida; se conserva su última fila.`);for(const g of works.values())g.products=g.products.filter(p=>p.numero!==numero);}
       product.raw=row.slice();group.products.push(product);seen.set(productKey,product);
     }
-    if(!works.size)throw new Error(`${filename}: no hay productos con número.`);
-    return {works:[...works.values()],ignored,duplicates,delimiter:result.meta.delimiter,headers,columns,bom:String(arguments[0]).startsWith('\uFEFF'),newline:result.meta.linebreak||'\r\n',sepLine:!!sep};
+    if(!works.size)throw new Error(`${filename}: ${result.data.length-1} filas, ninguna etiqueta válida. ${warnings.join(' ')}`);
+    return {works:[...works.values()].filter(w=>w.products.length),rows:result.data.length-1,incorporated:seen.size,warnings,ignored,duplicates,delimiter:result.meta.delimiter,headers,columns,bom:String(arguments[0]).startsWith('\uFEFF'),newline:result.meta.linebreak||'\r\n',sepLine:!!sep};
   }
   async function readCSV(file){
     const buffer=await file.arrayBuffer(),bytes=new Uint8Array(buffer);let text;
@@ -76,7 +75,7 @@ window.Tecma = (() => {
     return parseCSV(text,file.name);
   }
   async function assertOpen(loadId){const load=editable(await db.loads.get(loadId));if(load.status!=='open'){await db.loads.update(loadId,{status:'open',closedAt:null,updatedAt:now()});load.status='open';load.closedAt=null;}return load;}
-  const txTables=[db.loads,db.works,db.products,db.accessories,db.events,db.meta,db.projects,db.catalog];
+  const txTables=[db.loads,db.works,db.products,db.accessories,db.events,db.meta,db.projects,db.catalog,db.checkpoints];
   const obraKey=v=>plain(v).replace(/\s+/g,' ');
   const localDate=v=>new Date(/^\d{4}-\d{2}-\d{2}$/.test(v||'')?v+'T12:00:00':v||now());
   function ofis(products){return [...new Set(products.map(p=>clean(p.orden).replace(/^OFI?\s*/i,'')).filter(Boolean))].sort(natural.compare);}
@@ -84,7 +83,7 @@ window.Tecma = (() => {
     const values=ofis(products);if(!values.length)return 'OFI sin indicar';
     const shown=values.length>3?values.slice(0,2):values;
     const consecutive=shown.length>1&&shown.every((v,i)=>/^\d+$/.test(v)&&(!i||Number(v)===Number(shown[i-1])+1));
-    return 'OFI '+(consecutive?shown[0]+'-'+shown.at(-1):shown.join(', '))+(values.length>3?' +'+(values.length-2)+' más':'');
+    return (shown.some(v=>/^[A-Za-zÁÉÍÓÚÑ]/.test(v))?shown.map(v=>/^[A-Za-zÁÉÍÓÚÑ]/.test(v)?v:'OFI '+v).join(', '):'OFI '+(consecutive?shown[0]+'-'+shown.at(-1):shown.join(', ')))+(values.length>3?' +'+(values.length-2)+' más':'');
   }
   function loadName(load,works=[],products=[]){
     const d=localDate(load.scheduledDate||load.createdAt),week=['dom','lun','mar','mié','jue','vie','sáb'][d.getDay()];
@@ -120,6 +119,7 @@ window.Tecma = (() => {
   async function previousDispatch(p){
     const matches=await db.products.where('numero').equals(p.numero).toArray(),found=[];
     for(const old of matches){if(old.loadId===p.loadId||!old.scannedAt||old.projectId!==p.projectId)continue;const l=await db.loads.get(old.loadId);if(l?.status==='closed')found.push({load:l,date:l.closedAt||old.scannedAt});}
+    const manual=p.projectId?await db.catalog.where('[projectId+numero]').equals([p.projectId,p.numero]).first():null;const mark=(manual?.manualHistory||[]).filter(x=>!x.reverted).sort((a,b)=>b.at.localeCompare(a.at))[0];if(mark)found.push({load:{id:'manual:'+mark.id,name:'Despacho manual'},date:mark.at});
     const latest=found.sort((a,b)=>b.date.localeCompare(a.date))[0];if(!latest)return null;
     const l=latest.load;let name=l.name;
     if(!name){const works=await db.works.where('loadId').equals(l.id).toArray(),products=await db.products.where('loadId').equals(l.id).toArray();name=loadName(l,works,products);}
@@ -180,13 +180,13 @@ window.Tecma = (() => {
   }
   async function deleteAccessory(id){return db.transaction('rw',db.loads,db.accessories,db.events,async()=>{const a=await db.accessories.get(id);if(!a)return;await assertOpen(a.loadId);await db.accessories.delete(id);await db.events.add({id:uid(),loadId:a.loadId,at:now(),kind:'accessory-delete',accessoryId:id,before:a});});}
   async function setClosed(loadId,closed){return db.transaction('rw',db.loads,db.events,async()=>{const l=editable(await db.loads.get(loadId));const at=now();await db.loads.update(loadId,{status:closed?'closed':'open',closedAt:closed?at:null,updatedAt:at});await db.events.add({id:uid(),loadId,at,kind:closed?'close':'reopen'});});}
-  async function deleteLoad(id){return db.transaction('rw',txTables,async()=>{editable(await db.loads.get(id));for(const table of [db.works,db.products,db.accessories,db.events])await table.where('loadId').equals(id).delete();await db.loads.delete(id);await db.meta.delete(`draft:${id}`);});}
-  async function backup(){const local=await db.transaction('r',txTables,async()=>({app:'tecma-despachos',version:3,transition:(await db.meta.get('model:obra-v1'))?.value||null,projects:await db.projects.toArray(),catalog:await db.catalog.toArray(),exportedAt:now(),loads:await db.loads.toArray(),works:await db.works.toArray(),products:await db.products.toArray(),accessories:await db.accessories.toArray(),events:await db.events.toArray(),drafts:await db.meta.where('key').startsWith('draft:').toArray()}));local.control=window.TecmaControl?await TecmaControl.backup():null;return local;}
+  async function deleteLoad(id){return TecmaObras.adminApply(await TecmaObras.adminPreview('delete-load',id));}
+  async function backup(){const local=await db.transaction('r',txTables,async()=>({app:'tecma-despachos',version:4,checkpoints:await db.checkpoints.toArray(),transition:(await db.meta.get('model:obra-v1'))?.value||null,projects:await db.projects.toArray(),catalog:await db.catalog.toArray(),exportedAt:now(),loads:await db.loads.toArray(),works:await db.works.toArray(),products:await db.products.toArray(),accessories:await db.accessories.toArray(),events:await db.events.toArray(),drafts:await db.meta.where('key').startsWith('draft:').toArray()}));local.control=window.TecmaControl?await TecmaControl.backup():null;return local;}
   function validateBackup(b){
     const fail=()=>{throw new Error('El respaldo no es válido o está incompleto. No se cambió ningún dato.');};
-    if(!b||b.app!=='tecma-despachos'||![1,2,3].includes(b.version))fail();
+    if(!b||b.app!=='tecma-despachos'||![1,2,3,4].includes(b.version))fail();
     for(const name of ['loads','works','products','accessories','events']){if(!Array.isArray(b[name]))fail();const ids=new Set();for(const row of b[name]){if(!row||typeof row.id!=='string'||!row.id||ids.has(row.id))fail();ids.add(row.id);}}
-    if(b.version===3){
+    if(b.version>=3){
       if(!Array.isArray(b.projects)||!Array.isArray(b.catalog))fail();const ids=new Set();
       for(const p of b.projects){if(typeof p.id!=='string'||ids.has(p.id)||typeof p.obra!=='string'||typeof p.op!=='string'||p.key!==workKey(p.obra,p.op)||!Number.isFinite(Date.parse(p.createdAt))||!Array.isArray(p.format?.headers)||!p.format.columns||![';',','].includes(p.format.delimiter))fail();ids.add(p.id);}
       const nums=new Set(),catalogIds=new Set();for(const p of b.catalog){const k=JSON.stringify([p.projectId,p.numero]);if(!ids.has(p.projectId)||!/^\d{6}$/.test(p.numero)||nums.has(k)||typeof p.id!=='string'||catalogIds.has(p.id)||!['tipo','orden','detalle','description'].every(k=>typeof p[k]==='string'))fail();nums.add(k);catalogIds.add(p.id);}
@@ -213,14 +213,19 @@ window.Tecma = (() => {
         }
       }
     }
+    if(b.version>=4){if(!Array.isArray(b.checkpoints))fail();for(const c of b.checkpoints){if(!c.id||!Array.isArray(c.projectIds)||!Number.isFinite(Date.parse(c.expiresAt))||!c.before)fail();validateBackup({app:'tecma-despachos',version:3,...c.before});}}
     if(b.transition&&(!b.transition.completed||!Number.isFinite(Date.parse(b.transition.at))))fail();
     return b;
   }
   async function restoreBackup(input){
     const b=validateBackup(structuredClone(input)),maps={};for(const p of b.products)migrateProduct(p);for(const ev of b.events)for(const k of ['before','after'])if(ev[k]?.status==='no enviado')migrateProduct(ev[k]);if(b.control&&window.TecmaControl)TecmaControl.validateBackup(b.control);for(const name of ['loads','works','products','accessories','events','projects','catalog'])maps[name]=new Map((b[name]||[]).map(r=>[r.id,uid()]));
-    const remap=r=>{if(!r||typeof r!=='object')return r;if(Array.isArray(r))return r.map(remap);const out={};for(const[k,v]of Object.entries(r)){if(['__proto__','constructor','prototype'].includes(k))continue;const table={loadId:'loads',workId:'works',productId:'products',accessoryId:'accessories',catalogId:'catalog',lastEvent:'events',undoes:'events',toLoadId:'loads',projectId:'projects'}[k];out[k]=table?(maps[table].get(v)||null):remap(v);}return out;};
+    const remap=r=>{if(!r||typeof r!=='object')return r;if(Array.isArray(r))return r.map(remap);const out={};for(const[k,v]of Object.entries(r)){if(['__proto__','constructor','prototype'].includes(k))continue;const table={loadId:'loads',workId:'works',productId:'products',accessoryId:'accessories',catalogId:'catalog',lastEvent:'events',undoes:'events',toLoadId:'loads',projectId:'projects'}[k];out[k]=k==='dispatchResets'?v.map(x=>({...x,id:maps.loads.get(x.id)||x.id})):table?(maps[table].get(v)||null):remap(v);}return out;};
+    // Las copias de seguridad incluyen IDs de registros eliminados dentro de sus puntos de restauración.
+    for(const c of b.checkpoints||[])for(const name of ['loads','works','products','accessories','events','projects','catalog'])for(const row of c.before[name]||[])if(!maps[name].has(row.id))maps[name].set(row.id,uid());
+    for(const c of b.checkpoints||[])for(const id of c.projectIds)if(!maps.projects.has(id))maps.projects.set(id,uid());
     const controlCopy=b.control&&window.TecmaControl?await TecmaControl.restoreBackup(b.control):null;
     try{await db.transaction('rw',txTables,async()=>{for(const name of ['loads','works','products','accessories','events','projects','catalog']){const rows=(b[name]||[]).map(r=>({...remap(r),...(['loads','projects','accessories','events'].includes(name)?{sourceId:r.sourceId||r.id}:{}),id:maps[name].get(r.id)}));if(rows.length)await db[name].bulkAdd(rows);}
+      for(const c of b.checkpoints||[]){const before={};for(const name of ['loads','works','products','accessories','events','projects','catalog'])before[name]=(c.before[name]||[]).map(r=>({...remap(r),...(['loads','projects','accessories','events'].includes(name)?{sourceId:r.sourceId||r.id}:{}),id:maps[name].get(r.id)}));await db.checkpoints.add({...c,id:uid(),projectIds:c.projectIds.map(id=>maps.projects.get(id)),postLoads:c.postLoads?.map(l=>({...l,id:maps.loads.get(l.id)||l.id})),loadId:c.loadId?maps.loads.get(c.loadId):undefined,before});}
       if(window.TecmaObras){if(b.loads.some(l=>l.model!=='obra-v1'))await TecmaObras.integrateRows([...maps.loads.values()]);const existing=await db.meta.get('model:obra-v1');if(!existing?.value.completed)await db.meta.put({key:'model:obra-v1',value:b.transition||{completed:true,at:now(),version:'3.1.0'}});}
       for(const entry of b.drafts||[]){
         const oldLoad=entry.key.slice(6),mappedLoad=maps.loads.get(oldLoad);
@@ -230,5 +235,5 @@ window.Tecma = (() => {
     }catch(err){if(controlCopy)await TecmaControl.removeRestored(controlCopy);throw err;}
     return b.loads.length;
   }
-  return {db,editable,migrateProduct,obraKey,localDate,ofis,ofiLabel,loadName,firstWork,previousDispatch,returnProduct,scanUnknown,uid,now,clean,plain,normalizeNumber,natural,date,time,dateKey,esc,workKey,parseCSV,readCSV,assertOpen,loadData,counts,changeProduct,scanProduct,logScan,undoScan,saveAccessory,deleteAccessory,setClosed,deleteLoad,backup,validateBackup,restoreBackup};
+  return {db,units,editable,migrateProduct,obraKey,localDate,ofis,ofiLabel,loadName,firstWork,previousDispatch,returnProduct,scanUnknown,uid,now,clean,plain,normalizeNumber,natural,date,time,dateKey,esc,workKey,parseCSV,readCSV,assertOpen,loadData,counts,changeProduct,scanProduct,logScan,undoScan,saveAccessory,deleteAccessory,setClosed,deleteLoad,backup,validateBackup,restoreBackup};
 })();

@@ -19,3 +19,6 @@
 .control-project-link{flex:1;min-width:0;min-height:116px;margin:0;padding-inline:64px;flex-direction:column;overflow-wrap:anywhere}
 .control-project-link small{font-weight:400}
 .control-project-card>.icon-button{position:absolute;top:8px;right:8px}
+
+/* Estados del catálogo durante el despacho: el mismo celeste del lector. */
+.product.previously-sent{border-left-color:#82b7c9}.product.awaiting{border-left-color:transparent}
