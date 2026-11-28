@@ -28,5 +28,13 @@
     "version": "4.0.11",
     "file": "dexie.min.js",
     "sha256": "7a87c641797015e178fa150f9c9971a0308bece225ee6edd5dd4d7b7582e6e27"
+  },
+  {
+    "name": "xlsx",
+    "version": "0.18.12",
+    "file": "xlsx.full.min.js",
+    "sha256": "8e87b0a7d62ec8bfc55bae04eebf8acc92f1b688e81f6bbfb8f17064e1323235",
+    "source": "https://raw.githubusercontent.com/SheetJS/sheetjs/master/dist/xlsx.full.min.js",
+    "usage": "Solo escritura de Excel; carga local al exportar."
   }
 ]
